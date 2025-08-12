@@ -25,8 +25,10 @@ ZAPI_ACOUNT_TOKEN = os.getenv("ZAPI_ACOUNT_TOKEN")
 ZAPI_API_URL = f"https://api.z-api.io/instances/{ZAPI_ID_INSTANCE}/token/{ZAPI_TOKEN_INSTANCE}/send-text"
 ZAPI_BASE_URL = f"https://api.z-api.io/instances/{ZAPI_ID_INSTANCE}/token/{ZAPI_TOKEN_INSTANCE}"
 
+AGENT_NAME = os.getenv("AGENT_NAME", "research_agent")
+AGENT_SERVICE_PORT = os.getenv("AGENT_SERVICE_PORT", 8080)
 
-URL_CHAT_BOT = "http://0.0.0.0:{AGENT_SERVICE_PORT}/invoke?agent_id={AGENT_NAME}"
+URL_CHAT_BOT = f"http://0.0.0.0:{AGENT_SERVICE_PORT}/invoke?agent_id={AGENT_NAME}"
 
 # URL base do seu webhook (deve ser atualizada com o domínio real)
 WEBHOOK_BASE_URL = "https://seu-endereco.example.com"
@@ -42,7 +44,7 @@ class PaymentMonitor:
     
     def check_new_payments(self):
         """Verifica novos pagamentos automaticamente."""
-        print("🔄 Verificando novos pagamentos...")
+        # print("🔄 Verificando novos pagamentos...")
         try:
             # Busca sessões dos últimos 10 minutos
             sessions = stripe.checkout.Session.list(
