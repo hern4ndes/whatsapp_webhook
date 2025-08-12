@@ -26,10 +26,10 @@ ZAPI_API_URL = f"https://api.z-api.io/instances/{ZAPI_ID_INSTANCE}/token/{ZAPI_T
 ZAPI_BASE_URL = f"https://api.z-api.io/instances/{ZAPI_ID_INSTANCE}/token/{ZAPI_TOKEN_INSTANCE}"
 
 
-URL_CHAT_BOT = "http://0.0.0.0:8080/invoke?agent_id=app"
+URL_CHAT_BOT = "http://0.0.0.0:{AGENT_SERVICE_PORT}/invoke?agent_id={AGENT_NAME}"
 
 # URL base do seu webhook (deve ser atualizada com o domínio real)
-WEBHOOK_BASE_URL = os.getenv("WEBHOOK_BASE_URL", "http://localhost:8000")
+WEBHOOK_BASE_URL = os.getenv("WEBHOOK_BASE_URL", "http://localhost:7000")
 
 stripe.api_key = os.getenv("STRIPE_API_KEY")
 # Para debug - armazena últimos webhooks recebidos

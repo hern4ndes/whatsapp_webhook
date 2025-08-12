@@ -36,7 +36,7 @@ def check_env_file():
             return False
     return True
 
-def start_ngrok(port=8000):
+def start_ngrok(port=7000):
     """Inicia o ngrok e retorna a URL pública"""
     print(f"🌐 Iniciando ngrok na porta {port}...")
     
@@ -95,7 +95,7 @@ def update_env_file(webhook_url):
         print(f"⚠️  Erro ao atualizar .env: {e}")
         return False
 
-def start_fastapi(port=8000):
+def start_fastapi(port=7000):
     """Inicia o servidor FastAPI"""
     print("🤖 Iniciando o bot...")
     
@@ -136,7 +136,7 @@ def main():
     if not check_env_file():
         sys.exit(1)
     
-    port = 8000
+    port = 7000
     ngrok_process = None
     
     try:

@@ -21,7 +21,7 @@ if [ ! -f .env ]; then
 fi
 
 # Porta do FastAPI
-PORT=8000
+PORT=7000
 
 echo "🌐 Iniciando ngrok na porta $PORT..."
 

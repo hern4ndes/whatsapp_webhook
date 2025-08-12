@@ -41,13 +41,13 @@ start-manual: ## Inicia o bot manualmente (sem ngrok)
 	@echo "⚠️  Certifique-se de que WEBHOOK_BASE_URL no .env está correto!"
 	@if [ -f "pyproject.toml" ] && command -v poetry >/dev/null 2>&1; then \
 		echo "📦 Usando Poetry..."; \
-		poetry run uvicorn src.wpp_webhook:app --host 0.0.0.0 --port 8000 --reload; \
+		poetry run uvicorn src.wpp_webhook:app --host 0.0.0.0 --port 7000 --reload; \
 	else \
 		echo "🐍 Usando pip..."; \
-		uvicorn wpp_webhook:app --host 0.0.0.0 --port 8000 --reload; \
+		uvicorn wpp_webhook:app --host 0.0.0.0 --port 7000 --reload; \
 	fi
 
-ngrok-only: ## Inicia apenas o ngrok na porta 8000
+ngrok-only: ## Inicia apenas o ngrok na porta 7000
 	@echo "🌐 Iniciando ngrok..."
-	ngrok http 8000
+	ngrok http 7000
 
