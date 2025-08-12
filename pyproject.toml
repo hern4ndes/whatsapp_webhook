@@ -1,0 +1,19 @@
+[tool.poetry]
+name = "whatsapp-langchain"
+version = "0.1.0"
+description = ""
+authors = ["Hern4ndes <erickhernandes4@gmail.com>"]
+
+packages = [{include = "whatsapp_langchain", from = "src"}]
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.poetry.dependencies]
+python = "^3.11"
+stripe = "^12.4.0"
+uvicorn = "^0.35.0"
+fastapi = "^0.116.1"
+httpx = "^0.28.1"
+dotenv = "^0.9.9"
