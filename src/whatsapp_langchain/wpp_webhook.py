@@ -44,7 +44,7 @@ class PaymentMonitor:
     
     def check_new_payments(self):
         """Verifica novos pagamentos automaticamente."""
-        # print("🔄 Verificando novos pagamentos...")
+        print("🔄 Verificando novos pagamentos...")
         try:
             # Busca sessões dos últimos 10 minutos
             sessions = stripe.checkout.Session.list(
@@ -63,6 +63,7 @@ class PaymentMonitor:
     async def notify_payment_success(self, session):
         """Notifica pagamento bem-sucedido."""
         try:
+            print(f"🔔 Pagamento confirmado: {session.id}")
             amount_total = session.amount_total / 100
             currency = session.currency.upper()
             customer_name = session.customer_details.name if session.customer_details else "Cliente"
