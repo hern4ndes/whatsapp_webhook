@@ -84,16 +84,8 @@ class PaymentMonitor:
                     phone_number = payment_link.metadata.get('phone_number', 'N/A')
                 except:
                     pass
-            
-            mensagem_confirmation = f"""
-            🎉 PAGAMENTO CONFIRMADO!
-            🆔 Cliente: {customer_id}
-            👤 Nome: {customer_name}
-            📦 Produto: {product_name}
-            💰 Valor: {currency} {amount_total:.2f}
-            📅 Data do pagamento: {datetime.fromtimestamp(session.created).strftime('%d/%m/%Y %H:%M:%S')}
 
-                        """
+            mensagem_confirmation = f"""🎉 PAGAMENTO CONFIRMADO!\n 📦 Produto: {product_name} \n💰 Valor: {currency} {amount_total:.2f}\n 📅 Data do pagamento: {datetime.fromtimestamp(session.created).strftime('%d/%m/%Y %H:%M:%S')}"""
             print(mensagem_confirmation)
             await enviar_mensagem_zapi(phone_number, mensagem_confirmation)
 
