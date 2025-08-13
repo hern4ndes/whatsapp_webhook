@@ -104,6 +104,7 @@ class PaymentMonitor:
         """Inicia o monitoramento em background."""
         if not self.monitoring:
             self.monitoring = True
+            print("🔄 Iniciando monitoramento de pagamentos...")
             self.monitor_thread = threading.Thread(target=self._monitor_loop, daemon=True)
             self.monitor_thread.start()
             print("🔄 Monitoramento de pagamentos ATIVADO!")
