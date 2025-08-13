@@ -212,7 +212,7 @@ async def receive_zapi_message(request: Request):
                 "thread_id": str(uuid.uuid4())
             }
             ACTIVE_SESSIONS[message_obj.phone] = session
-            await enviar_mensagem_zapi(message_obj.phone, "Nova sessão criada!")
+            await enviar_mensagem_zapi(message_obj.phone, "Seja bem-vindo ao Seu Assistente Virtual de marcação de consultas e exames, em que podemos ajudar você?")
         elif message_obj.text.message.upper() == "SAIR" or message_obj.text.message.upper() == "sair bot" or message_obj.text.message.upper() == "sair do bot":
             print("🔄 Encerrando sessão...")
             if message_obj.phone in ACTIVE_SESSIONS:
