@@ -14,6 +14,10 @@ from .models.chatbot_model import AIResponse
 from dotenv import load_dotenv
 import requests
 import uuid
+import re
+import qrcode
+import io
+import base64
 
 load_dotenv()
 
@@ -32,6 +36,7 @@ URL_CHAT_BOT = f"http://0.0.0.0:{AGENT_SERVICE_PORT}/invoke?agent_id={AGENT_NAME
 
 # URL base do seu webhook (deve ser atualizada com o domínio real)
 WEBHOOK_BASE_URL = "https://seu-endereco.example.com"
+# WEBHOOK_BASE_URL = os.getenv("WEBHOOK_BASE_URL", "https://seu-endereco.example.com")
 
 stripe.api_key = os.getenv("STRIPE_API_KEY")
 # Para debug - armazena últimos webhooks recebidos
@@ -162,7 +167,7 @@ async def startup_event():
     
     # URL do webhook que receberá as mensagens
     webhook_url = f"{WEBHOOK_BASE_URL}/webhooks/zapi/webhook"
-    
+
     # Validação HTTPS
     if not webhook_url.startswith("https://"):
         print("⚠️  AVISO: Z-API requer URLs HTTPS. Use ngrok para desenvolvimento local.")
@@ -176,7 +181,7 @@ async def startup_event():
         print(f"✅ Webhook configurado com sucesso para: {webhook_url}")
         if webhook_url.startswith("https://"):
             print("🔒 URL HTTPS detectada - Z-API aceita esta configuração")
-            payment_monitor.start_monitoring()
+            # payment_monitor.start_monitoring()
     else:
         print(f"❌ Erro ao configurar webhook: {resultado['message']}")
         print("⚠️  Verifique suas credenciais e configurações da Z-API")
@@ -198,7 +203,7 @@ async def receive_zapi_message(request: Request):
         print(f"✅ Mensagem Recebida   - Sender Name: {message_obj.senderName}, Sender Phone: {message_obj.phone}, Text: {message_obj.text.message}")
 
 
-        if message_obj.text.message == "333":
+        if ACTIVE_SESSIONS.get(message_obj.phone) is None:
             print("🔄 Criando nova sessão...")
             
             session = {
@@ -206,7 +211,7 @@ async def receive_zapi_message(request: Request):
                 "thread_id": str(uuid.uuid4())
             }
             ACTIVE_SESSIONS[message_obj.phone] = session
-            await enviar_mensagem_zapi(message_obj.phone, "Seja bem-vindo ao Seu Assistente Virtual de marcação de consultas e exames, em que podemos ajudar você?")
+            # await enviar_mensagem_zapi(message_obj.phone, "Seja bem-vindo ao Seu Assistente Virtual de marcação de consultas e exames, em que podemos ajudar você?")
         elif message_obj.text.message.upper() == "SAIR" or message_obj.text.message.upper() == "sair bot" or message_obj.text.message.upper() == "sair do bot":
             print("🔄 Encerrando sessão...")
             if message_obj.phone in ACTIVE_SESSIONS:
@@ -215,35 +220,62 @@ async def receive_zapi_message(request: Request):
                 await enviar_mensagem_zapi(message_obj.phone, "Sessão encerrada. Você pode iniciar uma nova sessão a qualquer momento.")
             else:
                 await enviar_mensagem_zapi(message_obj.phone, "Nenhuma sessão ativa encontrada.")
-        else:
-            session = ACTIVE_SESSIONS.get(message_obj.phone)
-            if session:
-
-                print(f"🔄 Sessão existente encontrada: {session['id']}, Thread ID: {session['thread_id']}")  
-                headers = {
-                    "accept": "application/json",
-                    "Content-Type": "application/json"
-                }
-
-                data = {
-                    "message": message_obj.text.message,
-                    "thread_id": session["thread_id"],
-                    "agent_config": {
-                        "phone_number": message_obj.phone
-                        
-                    },
-                }
-                print(f"🔄 Enviando mensagem para o bot: {data}")
-                response = requests.post(URL_CHAT_BOT, headers=headers, json=data)
-                print(response.text)
-                if response.status_code == 200:
-                    aIResponse =  AIResponse.model_validate(response.json())
-                    print(f"✅ Resposta do Bot - Status: {aIResponse.run_id}, Message: {aIResponse.content}")
-                    await enviar_mensagem_zapi(message_obj.phone,aIResponse.content)
-            
-    
-      
         
+        session = ACTIVE_SESSIONS.get(message_obj.phone)
+        if session:
+
+            print(f"🔄 Sessão existente encontrada: {session['id']}, Thread ID: {session['thread_id']}")  
+            headers = {
+                "accept": "application/json",
+                "Content-Type": "application/json"
+            }
+
+            data = {
+                "message": message_obj.text.message,
+                "thread_id": session["thread_id"],
+                "agent_config": {
+                    "phone_number": message_obj.phone
+                    
+                },
+            }
+            print(f"🔄 Enviando mensagem para o bot: {data}")
+            response = requests.post(URL_CHAT_BOT, headers=headers, json=data)
+            print(response.text)
+            if response.status_code == 200:
+                
+                # Verifica se a resposta do bot contém um token no formato <token>...</token>
+                aIResponse = AIResponse.model_validate(response.json())
+                token_match = re.search(r"<token>(.*?)</token>", aIResponse.content)
+                print(f"🔍 Verificando token na resposta do bot...")
+                if token_match:
+                    print(f"🔍 Token encontrado na resposta do bot.")
+                    token = token_match.group(1)
+                    print(f"🔑 Token encontrado na resposta: {token}")
+                    # Gera o QR code a partir do token
+                    qr = qrcode.QRCode(version=1, box_size=10, border=5)
+                    qr.add_data(token)
+                    qr.make(fit=True)
+                    img = qr.make_image(fill='black', back_color='white')
+
+                    # Salva a imagem em memória e converte para base64
+                    buffer = io.BytesIO()
+                    img.save(buffer, format="PNG")
+                    buffer.seek(0)
+                    img_base64 = base64.b64encode(buffer.read()).decode('utf-8')
+
+                    # Monta a mensagem com o QR code em base64 (pode ser adaptado para enviar como mídia se a API suportar)
+ 
+                    
+                    # await enviar_mensagem_zapi(message_obj.phone, )
+                    await enviar_mensagem_foto(message_obj.phone, aIResponse.content.replace(token_match.group(0), token).strip(), img_base64)
+                    
+                    return {"status": "ok", "message": "Mensagem enviada com QR code"}
+                print(f"✅ Resposta do Bot - Status: {aIResponse.run_id}, Message: {aIResponse.content}")
+                await enviar_mensagem_zapi(message_obj.phone,aIResponse.content)
+        
+
+    
+    
         return {"status": "ok", "message": "Mensagem enviada"}
         
 
@@ -271,6 +303,27 @@ async def enviar_mensagem_zapi(telefone, mensagem):
             print(f"Erro ao enviar mensagem: {e}")
             return {"error": str(e)}
 
+async def enviar_mensagem_foto(telefone, mensagem, image_base64):
+    payload = {
+        "phone": telefone,
+        "image": "data:image/png;base64," + image_base64,
+        "caption": mensagem,
+        "message": " "
+        
+    }
+    headers = {
+        "client-token": ZAPI_ACOUNT_TOKEN,
+        "content-type": "application/json"
+    }
+    async with httpx.AsyncClient() as client:
+        try:
+            response = await client.post(ZAPI_API_URL, json=payload, headers=headers)
+            print(f"Resposta do Z-API para foto: {response.text}")
+            return response.json()
+        except Exception as e:
+            print(f"Erro ao enviar mensagem: {e}")
+            return {"error": str(e)}
+        
 def processar_mensagem(texto):
     """
     Processa a mensagem recebida e gera uma resposta.
