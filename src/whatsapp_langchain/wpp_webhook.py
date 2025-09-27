@@ -18,7 +18,8 @@ import re
 import qrcode
 import io
 import base64
-
+import aiohttp
+print("🔄 Carregando variáveis de ambiente...")
 load_dotenv()
 
 ACTIVE_SESSIONS = {}
@@ -35,12 +36,19 @@ AGENT_SERVICE_PORT = os.getenv("AGENT_SERVICE_PORT", 8080)
 URL_CHAT_BOT = f"http://0.0.0.0:{AGENT_SERVICE_PORT}/invoke?agent_id={AGENT_NAME}"
 
 # URL base do seu webhook (deve ser atualizada com o domínio real)
-WEBHOOK_BASE_URL = "https://seu-endereco.example.com"
-# WEBHOOK_BASE_URL = os.getenv("WEBHOOK_BASE_URL", "https://seu-endereco.example.com")
+# WEBHOOK_BASE_URL = "https://seu-endereco.example.com"
+WEBHOOK_BASE_URL = os.getenv("WEBHOOK_BASE_URL", "https://seu-endereco.example.com")
 
 stripe.api_key = os.getenv("STRIPE_API_KEY")
 # Para debug - armazena últimos webhooks recebidos
 
+async def gerar_otp():
+    url = "https://maquina.example.com/token?drink_type=1&drink_ml=330"
+    async with aiohttp.ClientSession() as session:
+        async with session.get(url) as resp:
+            data = await resp.json()
+            return str(data.get("token"))
+        
 class PaymentMonitor:
     def __init__(self):
         self.processed_payments = set()
@@ -56,8 +64,10 @@ class PaymentMonitor:
                 created={'gte': int(time.time()) - 600},  # Últimos 10 minutos
                 limit=20
             )
-            
+            print(f"🔄 Sessões encontradas: {len(sessions.data)}")
+
             for session in sessions.data:
+                print(f"🔄 Verificando sessão: {session.id}")
                 if session.payment_status == 'paid' and session.id not in self.processed_payments:
                     self.processed_payments.add(session.id)
                     asyncio.run(self.notify_payment_success(session))
@@ -89,9 +99,13 @@ class PaymentMonitor:
                     phone_number = payment_link.metadata.get('phone_number', 'N/A')
                 except:
                     pass
-
-            mensagem_confirmation = f"""🎉 PAGAMENTO CONFIRMADO!\n 📦 Produto: {product_name} \n💰 Valor: {currency} {amount_total:.2f}\n 📅 Data do pagamento: {datetime.fromtimestamp(session.created).strftime('%d/%m/%Y %H:%M:%S')}"""
+            token = await gerar_otp()
+            mensagem_confirmation = f"""Excelente! Seu token é: *{token}*
+        
+Digite este código na máquina e experimente nossa cerveja 🍺!"""
+            
             print(mensagem_confirmation)
+            print(f"🔍 Customer ID: {customer_id}, Phone: {phone_number}")
             await enviar_mensagem_zapi(phone_number, mensagem_confirmation)
 
         except Exception as e:
@@ -181,7 +195,7 @@ async def startup_event():
         print(f"✅ Webhook configurado com sucesso para: {webhook_url}")
         if webhook_url.startswith("https://"):
             print("🔒 URL HTTPS detectada - Z-API aceita esta configuração")
-            # payment_monitor.start_monitoring()
+            payment_monitor.start_monitoring()
     else:
         print(f"❌ Erro ao configurar webhook: {resultado['message']}")
         print("⚠️  Verifique suas credenciais e configurações da Z-API")
