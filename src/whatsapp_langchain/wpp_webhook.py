@@ -36,8 +36,8 @@ AGENT_SERVICE_PORT = os.getenv("AGENT_SERVICE_PORT", 8080)
 URL_CHAT_BOT = f"http://0.0.0.0:{AGENT_SERVICE_PORT}/invoke?agent_id={AGENT_NAME}"
 
 # URL base do seu webhook (deve ser atualizada com o domínio real)
-# WEBHOOK_BASE_URL = "https://seu-endereco.example.com"
-WEBHOOK_BASE_URL = os.getenv("WEBHOOK_BASE_URL", "https://seu-endereco.example.com")
+WEBHOOK_BASE_URL = "https://seu-endereco.example.com"
+# WEBHOOK_BASE_URL = os.getenv("WEBHOOK_BASE_URL", "https://seu-endereco.example.com")
 
 stripe.api_key = os.getenv("STRIPE_API_KEY")
 # Para debug - armazena últimos webhooks recebidos
